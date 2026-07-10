@@ -42,6 +42,7 @@ help/
 
 # Logs
 *.log
+.vscode/
 
 # Python
 __pycache__/
