@@ -1,0 +1,92 @@
+# OS
+.DS_Store
+.AppleDouble
+.LSOverride
+.directory
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Editors / IDE (local)
+*~
+*.swp
+*.swo
+*.bak
+*.tmp
+*.user
+*.suo
+*.sln.docstates
+*.code-workspace
+.idea/
+.vscode/settings.json
+.vscode/*.log
+
+# Language servers / indexing
+.clangd
+.clangd/
+.ccls-cache/
+.cache/
+compile_commands.json
+
+# Archives / dumps
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.rar
+Archive.zip
+
+# Nested / accidental repos and scratch
+help/
+
+# Logs
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+venv/
+.venv/
+env/
+
+# C / host build leftovers
+*.o
+*.a
+*.d
+*.out
+*.exe
+*.obj
+
+# CMake (if generated outside build/)
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+install_manifest.txt
+CTestTestfile.cmake
+
+# ESP-IDF build tree and flash artifacts
+build/
+**/build/
+*.bin
+*.elf
+*.map
+flasher_args.json
+project_description.json
+
+# ESP-IDF local config (keep sdkconfig.defaults / sdkconfig.ci*)
+sdkconfig
+sdkconfig.old
+
+# ESP-IDF component manager / tools
+managed_components/
+.espressif/
+/components/.idf/
+**/components/.idf/
+
+.devcontainer/
