@@ -1,6 +1,8 @@
 #include "http.h"
+#include "bid_watcher_config.h"
 
 
+#define DEFAULT_BID_USERNAME "TABLE-17"
 
 const char *TAG = "HTTP-TASK";
 
@@ -46,7 +48,27 @@ static void _http_controller_wait_ms(uint32_t delay_ms)
 }
 
 static void _http_controller_get_bitcoin_price(hyperborea_http_controller_context_t *ctx) {
-    snprintf(ctx->config.target_url, sizeof(ctx->config.target_url), "%s%s", ctx->config.base_url, TARGET_ASSET_PRICE_ENDPOINT);
+    bid_info_t bid_info;
+    bool bid_pending = bid_watcher_get_pending_bid(&g_bid_watcher_ctx, &bid_info);
+    uint16_t cycles_passed =
+        bid_watcher_get_cycles_passed(&g_bid_watcher_ctx);
+    const char *bid_type = "none";
+    if (bid_pending) {
+        bid_type = bid_info.type == BID_TYPE_BUY ? "buy" : "sell";
+    }
+
+    int url_length = snprintf(
+        ctx->config.target_url,
+        sizeof(ctx->config.target_url),
+        "%s%s?bid_type=%s&cycles_passed=%u",
+        ctx->config.base_url,
+        TARGET_ASSET_PRICE_ENDPOINT,
+        bid_type,
+        (unsigned int)cycles_passed);
+    if (url_length < 0 || url_length >= (int)sizeof(ctx->config.target_url)) {
+        ESP_LOGE(TAG, "Target URL is too long");
+        return;
+    }
     ESP_LOGI(TAG, "Target URL: %s", ctx->config.target_url);
     
     if (!_http_controller_init_esp_client(ctx)) {
@@ -62,16 +84,24 @@ static void _http_controller_get_bitcoin_price(hyperborea_http_controller_contex
     esp_http_client_set_method(client, HTTP_METHOD_GET);
     esp_http_client_set_header(client, "HeaderKey", "HeaderValue");
     esp_http_client_set_header(client, "Connection", "close");
+    esp_http_client_set_username(client, DEFAULT_BID_USERNAME);
+
     s_response_body_len = 0;
     s_response_body[0] = '\0';
     esp_err_t err = esp_http_client_perform(client);
+
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "HTTP perform failed: %s", esp_err_to_name(err));
         esp_http_client_cleanup(client);
         ctx->state.client = nullptr;
+        
+        bid_watcher_set_cycles_passed(
+            &g_bid_watcher_ctx, cycles_passed + 1);
         return;
     }
 
+    ESP_LOGI(TAG, "Resetting cycles passed");
+    bid_watcher_reset_cycles_passed(&g_bid_watcher_ctx);
     int status_code = esp_http_client_get_status_code(client);
     int content_length = esp_http_client_get_content_length(client);
     ESP_LOGI(TAG, "HTTP status=%d content_length=%d", status_code, content_length);
@@ -88,7 +118,7 @@ static void _http_controller_get_bitcoin_price(hyperborea_http_controller_contex
 static void _http_controller_task(void *pvParameter) {
 
     hyperborea_http_controller_context_t *ctx = (hyperborea_http_controller_context_t *)pvParameter;
-    vTaskDelay(4000 / portTICK_PERIOD_MS);
+    vTaskDelay(1000 / portTICK_PERIOD_MS);
     while(1) {
 
         ESP_LOGI(TAG, "Get Bitcoin price");
