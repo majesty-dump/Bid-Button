@@ -20,12 +20,15 @@
 
 #include "config/lcd_config.h"
 #include "config/nvm_config.h"
+#include "config/bid_watcher_config.h"
 
 #include "config/http_client_config.h"
 #include "config/wifi_config.h"
 
-#define TEST_WIFI_HTTP_CLIENT (0)
+#define TEST_WIFI_HTTP_CLIENT (1)
 #define TEST_LCD_SCREEN (1)
+#define TEST_NVM (1)
+#define TEST_HTTP_CLIENT (1)
 
 #define BLINK_GPIO GPIO_NUM_2
 
@@ -158,10 +161,40 @@ void wifi_init_sta(void)
     }
 }
 
+void test_nvm(void) {
+    char test[16];
+    size_t test_len = sizeof(test);
+
+    ESP_LOGI(TAG, "Initialize NVM");
+    ESP_ERROR_CHECK(nvm_init(&g_nvm_ctx));
+
+    ESP_LOGI(TAG, "Trying to getstring");
+    ESP_ERROR_CHECK(nvm_get_str(&g_nvm_ctx, "key_test", test, &test_len));
+    ESP_LOGI(TAG, "String GOT: %s", test);
+
+    ESP_LOGI(TAG, "Set string");
+    nvm_set_str(&g_nvm_ctx, "key_test", "1");
+    test_len = sizeof(test);
+    ESP_LOGI(TAG, "Read string");
+    nvm_get_str(&g_nvm_ctx, "key_test", test, &test_len);
+    ESP_LOGI(TAG, "STRING GOT: %s", test);
+}
+
+void test_lcd(void) {
+    ESP_LOGI(TAG, "Running ST7789 LCD screen test");
+    ESP_ERROR_CHECK(lcd_init(&g_lcd_ctx));
+    for (int i = 0; i < 0xFFFF; i++) {
+        lcd_fill_color(&g_lcd_ctx, (uint16_t)i*10);
+        vTaskDelay(pdMS_TO_TICKS(1000));
+    }
+    lcd_deinit(&g_lcd_ctx);
+}
+
+
 void app_main(void)
 {
-    //Initialize NVS
-    #if TEST_WIFI_HTTP_CLIENT
+    ESP_ERROR_CHECK(bid_watcher_init(&g_bid_watcher_ctx));
+
     esp_err_t ret = nvs_flash_init();
     if (ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND) {
       ESP_ERROR_CHECK(nvs_flash_erase());
@@ -174,7 +207,6 @@ void app_main(void)
 
     ESP_LOGI(TAG, "ESP_WIFI_MODE_STA");
     wifi_init_sta();
-    
 
     ESP_LOGI(TAG, "Generate default http client context");
     config_http_client_init();
@@ -186,7 +218,6 @@ void app_main(void)
         ESP_LOGE(TAG, "Failed to initialize HTTP client");
         return;
     }
-    #endif
 
     // gpio_config_t test_config = {};
     // test_config.mode = GPIO_MODE_OUTPUT;
@@ -206,23 +237,12 @@ void app_main(void)
     //     vTaskDelay(pdMS_TO_TICKS(1000));
     // }
 
-    ESP_LOGI(TAG, "Initialize NVM");
-    ESP_ERROR_CHECK(nvm_init(&g_nvm_ctx));
-    nvm_set_str(&g_nvm_ctx, "key_test", "1234567890");
-    char test[16];
-    size_t test_len;
-    nvm_get_str(&g_nvm_ctx, "key_test", test, &test_len);
-    ESP_LOGI(TAG, "Test: %s", test);
-
+    #if TEST_NVM
+    // test_nvm();
+    #endif
 
     #if TEST_LCD_SCREEN
-    ESP_LOGI(TAG, "Running ST7789 LCD screen test");
-    ESP_ERROR_CHECK(lcd_init(&g_lcd_ctx));
-    for (int i = 0; i < 0xFFFF; i++) {
-        lcd_fill_color(&g_lcd_ctx, (uint16_t)i*10);
-        vTaskDelay(pdMS_TO_TICKS(1000));
-    }
-    lcd_deinit(&g_lcd_ctx);
+    // test_lcd();
     #endif
 
 
