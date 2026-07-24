@@ -8,6 +8,7 @@ endif()
 idf_component_register(SRCS "main.c" "http_client/http.c" "config/http_client_config.c"
                             "config/lcd_config.c" "lcd/lcd.c" "lcd_test/lcd_test.c"
                             "config/nvm_config.c" "nvm/nvm.c"
+                            "config/bid_watcher_config.c" "buisness/bid_watcher.c"
                     PRIV_REQUIRES ${requires}
-                    INCLUDE_DIRS "." "http_client" "config" "lcd" "lcd_test" "nvm"
+                    INCLUDE_DIRS "." "http_client" "config" "lcd" "lcd_test" "nvm" "buisness"
                     EMBED_TXTFILES ${embed_files})
